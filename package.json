@@ -1,0 +1,9 @@
+{
+  "name": "orderflow-lab",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node scripts/benchmark.js"
+  }
+}
