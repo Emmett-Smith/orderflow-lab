@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Replay a synthetic prediction market, paper trade against its order book, and review surveillance alerts.">
+  <meta name="theme-color" content="#101319">
+  <title>Orderflow Lab</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script src="src/book.js" defer></script>
+  <script src="src/simulator.js" defer></script>
+  <script src="src/surveillance.js" defer></script>
+  <script src="src/paper.js" defer></script>
+  <script src="src/benchmark-data.js" defer></script>
+  <script src="src/chart.js" defer></script>
+  <script src="src/app.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="identity"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Orderflow <em>Lab</em></strong></div>
+    <nav aria-label="Workspace"><button id="replayTab" aria-pressed="true">Exchange</button><button id="benchmarkTab" aria-pressed="false">Benchmark</button></nav>
+    <span class="mode-tag"><i></i> OFFLINE SIMULATION</span>
+  </header>
+
+  <main>
+    <section id="replayPane" aria-label="Exchange">
+      <header class="market-head">
+        <div><p class="eyebrow">BINARY CONTRACT <span> / WX-001</span></p>
+          <h1>Will Riverton reach 90°F?</h1>
+          <p class="dek">Replay a fictional market. Trade with paper cash and inspect sudden changes in displayed liquidity.</p>
+        </div>
+        <div class="session-controls">
+          <label for="regime">Market regime<select id="regime">
+            <option value="balanced">Balanced</option><option value="thin">Thin book</option><option value="news">News shock</option>
+          </select></label>
+          <label for="seed">Tape seed<input id="seed" type="number" min="0" max="4294967295" step="1" value="461"></label>
+          <button id="reset" class="quiet" type="button">Reset</button>
+        </div>
+      </header>
+
+      <div class="metrics" aria-label="Market summary">
+        <div><span>YES midpoint</span><strong id="mid" class="positive">—</strong></div>
+        <div><span>Bid / ask</span><strong id="bidAsk">—</strong></div>
+        <div><span>Last trade</span><strong id="lastTrade">—</strong></div>
+        <div><span>Printed volume</span><strong id="volume">—</strong></div>
+        <div><span>Windows flagged</span><strong id="alertCount" class="attention">—</strong></div>
+      </div>
+
+      <div class="workspace">
+        <section class="panel chart-panel" aria-labelledby="chartTitle">
+          <header class="panel-head">
+            <div><h2 id="chartTitle">Liquidity map</h2><p>Displayed YES depth by price and time</p></div>
+            <div class="legend" aria-label="Chart legend"><span class="bid">Bid</span><span class="ask">Ask</span><span class="price">Midpoint</span></div>
+          </header>
+          <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Heatmap of displayed depth by time and price. Separate order book and price readings are available on this page."></canvas></div>
+          <div class="transport">
+            <button id="play" class="primary" type="button" aria-label="Play replay">▶ <span>Play</span></button>
+            <button id="step" class="quiet" type="button" aria-label="Step one second">+1s</button>
+            <label class="screen-reader" for="speed">Replay speed</label>
+            <select id="speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
+            <div class="timeline"><label class="screen-reader" for="seek">Replay time</label><input id="seek" type="range" min="0" max="179" value="59"></div>
+            <output id="timestamp" for="seek">00:59 / 02:59</output>
+          </div>
+        </section>
+
+        <section class="panel ladder-panel" aria-labelledby="bookTitle">
+          <header class="panel-head"><div><h2 id="bookTitle">Order book</h2><p>Price-time priority</p></div><span class="unit">YES</span></header>
+          <table class="ladder"><thead><tr><th scope="col">Side</th><th scope="col">Price</th><th scope="col">Size</th></tr></thead><tbody id="asks"></tbody></table>
+          <div class="spread" id="spread"></div>
+          <table class="ladder"><thead class="screen-reader"><tr><th scope="col">Side</th><th scope="col">Price</th><th scope="col">Size</th></tr></thead><tbody id="bids"></tbody></table>
+        </section>
+
+        <section class="panel trading" aria-labelledby="tradeTitle">
+          <header class="panel-head"><div><h2 id="tradeTitle">Paper trading</h2><p id="ticketStatus">Walk the displayed book</p></div><span class="unit">USD</span></header>
+          <div class="account"><div><span>Cash</span><strong id="cash">—</strong></div><div><span>Marked P&amp;L</span><strong id="pnl">—</strong></div></div>
+          <div class="ticket"><label for="qty">Contracts<input id="qty" type="number" min="1" max="150" step="1" value="10"></label>
+            <div class="positions"><span>YES <b id="yesPosition">0</b></span><span>NO <b id="noPosition">0</b></span></div>
+            <div class="trade-buttons"><button data-trade="buy yes" type="button">Buy YES</button><button data-trade="buy no" type="button">Buy NO</button>
+              <button data-trade="sell yes" class="quiet" type="button">Sell YES</button><button data-trade="sell no" class="quiet" type="button">Sell NO</button></div>
+            <p id="tradeNotice" role="status">Starting cash is $100.00.</p>
+          </div>
+          <div id="fills" class="fills" aria-label="Recent paper fills"></div>
+        </section>
+
+        <section class="panel surveillance" aria-labelledby="surveillanceTitle">
+          <header class="panel-head"><div><h2 id="surveillanceTitle">Surveillance desk</h2><p>Review alerts at the close of each 12-second window.</p></div><label class="switch"><input id="reveal" type="checkbox"> Reveal labels</label></header>
+          <div id="alerts" class="alerts" aria-label="Flagged windows"></div>
+          <div id="evidence" class="evidence"></div>
+        </section>
+
+        <section class="panel tape" aria-labelledby="tapeTitle">
+          <header class="panel-head"><div><h2 id="tapeTitle">Tape and releases</h2><p>Recent public events in the simulation</p></div></header>
+          <ul id="prints" class="prints"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="benchmarkPane" aria-labelledby="benchmarkTitle" hidden>
+      <header class="market-head">
+        <div><p class="eyebrow">SURVEILLANCE EVALUATION</p><h1 id="benchmarkTitle">Can the detector beat fast cancels?</h1>
+          <p class="dek">Thresholds come from 96 development sessions. Scoring uses 192 sessions with distinct seeds and the same simulated regimes.</p></div>
+      </header>
+      <div id="benchCards" class="metrics benchmark-metrics" aria-label="Held-out results"></div>
+      <div class="benchmark-grid">
+        <section class="panel"><header class="panel-head"><div><h2>Held-out results by regime</h2><p>Cancellation baseline → contextual detector</p></div></header>
+          <div class="table-scroll"><table class="benchmark-table"><thead><tr><th scope="col">Regime</th><th scope="col">Windows</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">False alerts</th></tr></thead><tbody id="benchRows"></tbody></table></div>
+        </section>
+        <section class="panel notes"><header class="panel-head"><div><h2>How to read it</h2></div></header>
+          <p>The benchmark targets a 10% false-positive budget on development data. The baseline uses the share of cancelled volume pulled within four seconds. The contextual score also looks at near-touch depth, price levels, prints, midpoint reversion and public news.</p>
+          <p>Single-digit percentage-point gains leave most injected patterns undetected. Average precision changed from <strong id="benchAP"></strong>. The results measure performance on this simulator and cannot establish real-world intent or enforcement accuracy.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer><span>Orderflow Lab</span><span>Synthetic market · Local paper ledger · No real trades</span></footer>
+</body>
+</html>

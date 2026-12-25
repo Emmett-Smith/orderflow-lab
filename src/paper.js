@@ -29,7 +29,8 @@
         const price = isYes ? level.price : 100 - level.price;
         const maxAffordable = isBuy ? Math.floor((this.cash - total) / price) : left;
         const size = Math.min(left, level.qty - consumed, maxAffordable);
-        if (size <= 0) break;
+        if (maxAffordable <= 0) break;
+        if (size <= 0) continue;
         this.used.set(key, consumed + size);
         filled += size;
         left -= size;
