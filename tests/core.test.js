@@ -56,7 +56,8 @@ test("negative alert budget handles tied scores without silently exceeding the b
   assert.equal(scoreResults(rows, "score", threshold).averagePrecision, 1);
 });
 
-const frame = { tick: 42, asks: [{ price: 51, qty: 2 }, { price: 55, qty: 4 }], bids: [{ price: 49, qty: 6 }] };
+const level = (price, qty, id) => ({ price, qty, queue: [{ id, qty }] });
+const frame = { tick: 42, asks: [level(51, 2, 1), level(55, 4, 2)], bids: [level(49, 6, 3)] };
 
 test("YES fill walks the book and later paper orders cannot reuse consumed depth", () => {
   const paper = new Paper();
@@ -65,6 +66,13 @@ test("YES fill walks the book and later paper orders cannot reuse consumed depth
   assert.equal(next.total, 165);
   assert.equal(next.qty, 3);
   assert.equal(paper.order(frame, "yes", "buy", 1), null);
+});
+
+test("paper orders cannot reuse the same resting order one tick later", () => {
+  const paper = new Paper();
+  paper.order(frame, "yes", "buy", 5);
+  const later = { ...frame, tick: 43, asks: [level(51, 2, 1), level(55, 2, 2), level(56, 4, 4)] };
+  assert.equal(paper.order(later, "yes", "buy", 2).total, 112);
 });
 
 test("NO uses complementary YES quotes and selling cannot create a short position", () => {

@@ -15,11 +15,12 @@
       return [...orders.keys()].sort(side === "buy" ? (a, b) => b - a : (a, b) => a - b);
     }
 
-    depth(side) {
+    depth(side, includeQueue = false) {
       const orders = side === "buy" ? this.bids : this.asks;
       return this.levels(side).map(price => ({
         price,
-        qty: orders.get(price).reduce((sum, order) => sum + order.qty, 0)
+        qty: orders.get(price).reduce((sum, order) => sum + order.qty, 0),
+        ...(includeQueue ? { queue: orders.get(price).map(({ id, qty }) => ({ id, qty })) } : {})
       }));
     }
 

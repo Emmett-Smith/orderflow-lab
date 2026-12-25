@@ -10,6 +10,10 @@
       this.settled = false;
     }
 
+    remaining(order) {
+      return Math.max(0, order.qty - (this.used.get(order.id) || 0));
+    }
+
     order(frame, outcome, action, qty) {
       if (this.settled || !["yes", "no"].includes(outcome) ||
           !["buy", "sell"].includes(action) || !Number.isInteger(qty) || qty < 1) {
@@ -24,17 +28,16 @@
 
       for (const level of frame[side]) {
         if (left === 0) break;
-        const key = `${frame.tick}/${side}/${level.price}`;
-        const consumed = this.used.get(key) || 0;
         const price = isYes ? level.price : 100 - level.price;
-        const maxAffordable = isBuy ? Math.floor((this.cash - total) / price) : left;
-        const size = Math.min(left, level.qty - consumed, maxAffordable);
-        if (maxAffordable <= 0) break;
-        if (size <= 0) continue;
-        this.used.set(key, consumed + size);
-        filled += size;
-        left -= size;
-        total += price * size;
+        for (const order of level.queue) {
+          const maxAffordable = isBuy ? Math.floor((this.cash - total) / price) : left;
+          const size = Math.min(left, this.remaining(order), maxAffordable);
+          if (size <= 0) continue;
+          this.used.set(order.id, (this.used.get(order.id) || 0) + size);
+          filled += size;
+          left -= size;
+          total += price * size;
+        }
       }
       if (!filled) return null;
       this.cash += isBuy ? -total : total;
@@ -49,9 +52,8 @@
       for (const outcome of ["yes", "no"]) {
         let remaining = this.positions[outcome];
         const side = outcome === "yes" ? "bids" : "asks";
-        for (const { price, qty } of frame[side]) {
-          const consumed = this.used.get(`${frame.tick}/${side}/${price}`) || 0;
-          const available = Math.min(remaining, qty - consumed);
+        for (const { price, queue } of frame[side]) {
+          const available = Math.min(remaining, queue.reduce((sum, order) => sum + this.remaining(order), 0));
           liquidation += available * (outcome === "yes" ? price : 100 - price);
           remaining -= available;
           if (!remaining) break;

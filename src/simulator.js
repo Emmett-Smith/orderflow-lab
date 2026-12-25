@@ -112,8 +112,8 @@
         book.submit(side, side === "buy" ? 99 : 1, integer(15, 75), tick, true);
       }
 
-      const bids = book.depth("buy");
-      const asks = book.depth("sell");
+      const bids = book.depth("buy", true);
+      const asks = book.depth("sell", true);
       const prints = book.events.slice(eventStart).filter(event => event.kind === "trade");
       if (prints.length) lastTrade = prints.at(-1).price;
       frames.push({
