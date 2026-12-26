@@ -1,5 +1,7 @@
 # Orderflow Lab
 
+**[Open it in your browser](https://emmett-smith.github.io/orderflow-lab/)**. Nothing to install.
+
 An offline prediction-market simulator with a price-time priority order book, a live depth heatmap, paper trades, and a surveillance desk. Replay a fictional weather contract and see why a liquidity alert may deserve review.
 
 ![Exchange replay with a filled paper order, depth heatmap, and surveillance evidence](screenshots/exchange.png)
